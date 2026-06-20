@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Финансовая платформа FinControl Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    
+    body, div, section, header, card, input, select, textarea {
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    body.dark-theme {
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    body.dark-theme .bg-white {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+
+    body.dark-theme .bg-gray-50 {
+      background-color: #334155 !important;
+      border-color: #475569 !important;
+    }
+
+    body.dark-theme .text-gray-800,
+    body.dark-theme .text-gray-700,
+    body.dark-theme .text-gray-600 {
+      color: #f1f5f9 !important;
+    }
+
+    body.dark-theme .text-gray-500,
+    body.dark-theme .text-gray-400,
+    body.dark-theme .text-gray-300 {
+      color: #cbd5e1 !important;
+    }
+
+    body.dark-theme input,
+    body.dark-theme select,
+    body.dark-theme textarea {
+      background-color: #1e293b !important;
+      color: #f1f5f9 !important;
+      border-color: #475569 !important;
+    }
+
+    body.dark-theme input::placeholder,
+    body.dark-theme textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+
+    body.dark-theme #form-header,
+    body.dark-theme #budget-title {
+      color: #34d399 !important;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen flex flex-col justify-between" id="app-body">
+
+  <div id="offline-alert" class="hidden bg-amber-500 text-white text-center py-2 text-xs font-semibold px-4 flex items-center justify-center space-x-2 z-50">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>Сервер API недоступен на localhost:5000. Включен автономный демо-режим.</span>
+  </div>
+
+  <header class="bg-emerald-700 text-white sticky top-0 z-40 shadow-md">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <i class="fa-solid fa-wallet text-2xl text-emerald-200"></i>
+        <span class="text-xl font-bold tracking-tight">FinControl Pro</span>
+      </div>
+      
+      <nav class="hidden md:flex space-x-6 font-medium text-sm">
+        <a href="#dashboard" class="tab-link text-white font-bold underline transition-colors" id="nav-dashboard">Панель управления</a>
+        <a href="#faq" class="tab-link text-emerald-200 hover:text-white transition-colors" id="nav-faq">Вопросы и ответы (FAQ)</a>
+        <a href="#contacts" class="tab-link text-emerald-200 hover:text-white transition-colors" id="nav-contacts">Контакты и отзывы</a>
+      </nav>
+
+      <div class="flex items-center space-x-3">
+        <button id="theme-toggle" class="w-10 h-10 rounded-full hover:bg-emerald-800 flex items-center justify-center transition-colors" title="Сменить тему оформления">
+          <i class="fa-solid fa-moon text-lg" id="theme-icon"></i>
+        </button>
+
+        <button id="menu-toggle" class="md:hidden w-10 h-10 flex items-center justify-center focus:outline-none" aria-label="Меню">
+          <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden bg-emerald-800 border-t border-emerald-600 px-4 py-3 space-y-2 text-sm">
+      <a href="#dashboard" onclick="toggleMobileMenu();" class="block w-full text-left py-2 text-emerald-200">Панель управления</a>
+      <a href="#faq" onclick="toggleMobileMenu();" class="block w-full text-left py-2 text-emerald-200">Вопросы и ответы (FAQ)</a>
+      <a href="#contacts" onclick="toggleMobileMenu();" class="block w-full text-left py-2 text-emerald-200">Контакты и отзывы</a>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-4 py-8 flex-grow space-y-8">
+    
+    <div id="tab-dashboard" class="tab-content space-y-8">
+      
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4" id="budget-card">
+        <div class="flex items-center space-x-3">
+          <div class="p-2 bg-amber-100 text-amber-700 rounded-lg"><i class="fa-solid fa-bell"></i></div>
+          <div>
+            <h4 class="font-bold text-sm text-gray-700" id="budget-title">Установка лимита расходов</h4>
+            <p class="text-xs text-gray-400" id="budget-subtitle">Контролируйте максимальную планку трат на текущий месяц</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <input id="input-limit" type="number" placeholder="Задать лимит (₽)" class="border rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none w-36" />
+          <button onclick="setBudgetLimit()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors">Сохранить</button>
+        </div>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between" id="card-bal">
+          <div>
+            <p class="text-xs text-gray-400 font-bold uppercase tracking-wider">Баланс активов</p>
+            <h3 id="widget-balance" class="text-2xl font-bold mt-1 text-gray-800">0 ₽</h3>
+          </div>
+          <div class="p-3 bg-emerald-100 text-emerald-700 rounded-full"><i class="fa-solid fa-scale-balanced text-xl"></i></div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between" id="card-inc">
+          <div>
+            <p class="text-xs text-gray-400 font-bold uppercase tracking-wider">Доходы за период</p>
+            <h3 id="widget-income" class="text-2xl font-bold mt-1 text-emerald-600">0 ₽</h3>
+          </div>
+          <div class="p-3 bg-green-100 text-green-700 rounded-full"><i class="fa-solid fa-wallet text-xl"></i></div>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between" id="card-exp">
+          <div>
+            <p class="text-xs text-gray-400 font-bold uppercase tracking-wider">Расходы за период</p>
+            <h3 id="widget-expense" class="text-2xl font-bold mt-1 text-rose-600">0 ₽</h3>
+          </div>
+          <div class="p-3 bg-rose-100 text-rose-700 rounded-full"><i class="fa-solid fa-credit-card text-xl"></i></div>
+        </div>
+      </section>
+
+      <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="card-struct">
+        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Структура расходов по категориям</h3>
+        <div id="category-progress-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-1">
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-20" id="card-form">
+            <h2 class="text-lg font-bold mb-4 text-gray-800 border-b pb-2" id="form-header">Добавить операцию</h2>
+            
+            <div id="validation-error" class="hidden bg-rose-50 border-l-4 border-rose-500 p-3 mb-4 rounded text-xs text-rose-700 flex items-center space-x-2">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span id="error-text">Ошибка</span>
+            </div>
+
+            <form id="transaction-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Сумма (₽) *</label>
+                <input id="input-amount" type="number" placeholder="0.00" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Тип операции</label>
+                <div class="flex space-x-2">
+                  <button type="button" id="btn-expense" class="flex-1 py-2 rounded-lg font-medium border text-sm bg-rose-50 border-rose-500 text-rose-700">Расход</button>
+                  <button type="button" id="btn-income" class="flex-1 py-2 rounded-lg font-medium border text-sm bg-white text-gray-600 border-gray-200">Доход</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Категория *</label>
+                <select id="select-category" class="w-full border rounded-lg p-2 bg-white focus:ring-2 focus:ring-emerald-500" required></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Комментарий</label>
+                <input id="input-description" type="text" placeholder="Покупка продуктов" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              </div>
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded-lg transition-colors">Записать операцию</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2">
+          <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 min-h-[400px] flex flex-col justify-between" id="card-list">
+            <div>
+              <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 mb-4 gap-3">
+                <h2 class="text-lg font-bold text-gray-800" id="list-header">Реестр транзакций</h2>
+                
+                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                  <div class="relative w-full sm:w-48">
+                    <input id="search-input" type="text" placeholder="Поиск по описанию..." class="w-full text-xs border rounded-lg pl-8 pr-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-gray-400 text-xs"></i>
+                  </div>
+                  <button id="btn-export" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1" title="Экспорт в CSV">
+                    <i class="fa-solid fa-file-csv"></i>
+                    <span class="hidden sm:inline">Экспорт</span>
+                  </button>
+                  <button onclick="clearAllData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-semibold" title="Очистить всю базу">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div id="transactions-container" class="divide-y max-h-[380px] overflow-y-auto pr-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="forecast-section" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 mb-6 gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-gray-800">Математическое моделирование накоплений</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Линейная экстраполяция баланса на основе дельты средних доходов и расходов</p>
+          </div>
+          <div class="flex items-center space-x-2 bg-gray-50 p-1 rounded-lg border" id="months-group">
+            <span class="text-[10px] text-gray-400 font-bold px-2 uppercase">Срок:</span>
+            <button onclick="changeForecastMonths(3)" class="month-btn px-3 py-1 text-xs font-semibold rounded-md transition-all text-gray-600 hover:bg-gray-100" id="btn-m3">3 мес.</button>
+            <button onclick="changeForecastMonths(6)" class="month-btn px-3 py-1 text-xs font-semibold rounded-md transition-all bg-emerald-600 text-white" id="btn-m6">6 мес.</button>
+            <button onclick="changeForecastMonths(12)" class="month-btn px-3 py-1 text-xs font-semibold rounded-md transition-all text-gray-600 hover:bg-gray-100" id="btn-m12">12 мес.</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
+          <div class="space-y-4">
+            <div class="bg-gray-50 p-4 rounded-xl border">
+              <span class="text-[10px] text-gray-400 font-bold uppercase">Интенсивность сбережений</span>
+              <p id="savings-rate" class="text-xl font-extrabold mt-1 text-gray-700">0 ₽/мес.</p>
+            </div>
+            <div id="analytics-interpretation" class="p-4 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100 text-xs leading-relaxed">
+              Анализ финансовой активности строится на основе ваших внесенных данных.
+            </div>
+          </div>
+          <div class="lg:col-span-2 bg-gray-50 p-6 rounded-xl border flex items-end justify-between h-48" id="chart-container"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <div id="tab-faq" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100" id="card-faq-base">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Часто задаваемые вопросы (FAQ)</h2>
+        <p class="text-xs text-gray-400 mb-6">Интерактивная база знаний по работе с платформой FinControl</p>
+        
+        <div class="space-y-4">
+          <div class="border rounded-lg">
+            <button onclick="toggleFaq(1)" class="w-full text-left p-4 font-semibold text-sm flex justify-between items-center focus:outline-none">
+              <span>Как рассчитывается предиктивный прогноз накоплений?</span>
+              <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200" id="faq-icon-1"></i>
+            </button>
+            <div id="faq-ans-1" class="hidden p-4 border-t text-xs text-gray-500 leading-relaxed bg-gray-50">
+              Прогноз строится на основе вашей реальной финансовой активности. Алгоритм вычисляет среднемесячные показатели всех ваших зафиксированных доходов и вычитает из них расходы. Полученная разница (интенсивность сбережений) линейно экстраполируется на будущие периоды от текущего остатка на балансе.
+            </div>
+          </div>
+
+          <div class="border rounded-lg">
+            <button onclick="toggleFaq(2)" class="w-full text-left p-4 font-semibold text-sm flex justify-between items-center focus:outline-none">
+              <span>Где хранятся мои финансовые данные?</span>
+              <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200" id="faq-icon-2"></i>
+            </button>
+            <div id="faq-ans-2" class="hidden p-4 border-t text-xs text-gray-500 leading-relaxed bg-gray-50">
+              Безопасность ваших данных — наш приоритет. Когда бэкенд-сервер запущен локально, данные сохраняются в структурированном JSON-файле на вашем компьютере. Если сервер выключен, приложение автоматически переходит в автономный демо-режим, используя изолированное хранилище вашего браузера (LocalStorage).
+            </div>
+          </div>
+
+          <div class="border rounded-lg">
+            <button onclick="toggleFaq(3)" class="w-full text-left p-4 font-semibold text-sm flex justify-between items-center focus:outline-none">
+              <span>Как работает система лимитов бюджета?</span>
+              <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200" id="faq-icon-3"></i>
+            </button>
+            <div id="faq-ans-3" class="hidden p-4 border-t text-xs text-gray-500 leading-relaxed bg-gray-50">
+              Вы можете установить предельную сумму расходов на главной вкладке. Как только общая сумма расходов в вашем реестре превысит этот лимит, плашка бюджетирования окрасится в предупреждающий красный цвет и оповестит вас об овердрафте.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-contacts" class="tab-content hidden grid grid-cols-1 md:grid-cols-3 gap-8">
+      
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6 md:col-span-1" id="card-cont-info">
+        <h3 class="text-lg font-bold text-gray-800">Служба поддержки</h3>
+        <p class="text-xs text-gray-400">Мы всегда рады помочь вам оптимизировать ваш личный бюджет.</p>
+        
+        <div class="space-y-4 text-xs">
+          <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-location-dot text-emerald-600 text-sm"></i>
+            <span>г. Москва, пр-т Вернадского, д. 78</span>
+          </div>
+          <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-phone text-emerald-600 text-sm"></i>
+            <span>+7 (499) 123-45-67</span>
+          </div>
+          <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-envelope text-emerald-600 text-sm"></i>
+            <span>support@fincontrol.ru</span>
+          </div>
+        </div>
+
+        <div class="rounded-lg overflow-hidden border border-gray-200 mt-4 h-48 shadow-inner">
+          <iframe 
+            src="https://yandex.ru/map-widget/v1/?text=%D0%9c%D0%BE%D1%81%D0%BA%D0%B2%D0%B0%20%D0%BF%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82%20%D0%92%D0%B5%D1%80%D0%BD%D0%B0%D0%B4%D1%81%D0%BA%D0%BE%D0%B3%D0%BE%2078&z=16" 
+            width="100%" 
+            height="100%" 
+            frameborder="0" 
+            style="border:0;" 
+            allowfullscreen="true">
+          </iframe>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 md:col-span-2" id="card-feedback">
+        <h3 class="text-lg font-bold text-gray-800 mb-2">Написать отзыв или предложение</h3>
+        <p class="text-xs text-gray-400 mb-4">Ваше мнение помогает нам развивать систему прогнозирования.</p>
+        
+        <div id="feedback-success" class="hidden bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-4 rounded text-xs text-emerald-700">
+          <i class="fa-solid fa-circle-check mr-1"></i> Сообщение успешно отправлено! Мы ответим вам в ближайшее время.
+        </div>
+        <div id="feedback-error" class="hidden bg-rose-50 border-l-4 border-rose-500 p-4 mb-4 rounded text-xs text-rose-700">
+          <i class="fa-solid fa-circle-exclamation mr-1"></i> Пожалуйста, исправьте ошибки заполнения формы.
+        </div>
+
+        <form id="feedback-form" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">ФИО * (Минимум два слова)</label>
+            <input id="fb-name" type="text" placeholder="Иванов Иван" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required />
+            <p id="err-fb-name" class="text-rose-500 mt-1 hidden font-bold">Введите полностью фамилию и имя (минимум два слова).</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold mb-1">Электронная почта *</label>
+              <input id="fb-email" type="email" placeholder="example@mail.ru" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required />
+              <p id="err-fb-email" class="text-rose-500 mt-1 hidden font-bold">Неверный формат адреса почты.</p>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Телефон * (Только цифры, минимум 10)</label>
+              <input id="fb-phone" type="tel" placeholder="79991234567" class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required />
+              <p id="err-fb-phone" class="text-rose-500 mt-1 hidden font-bold">Номер должен содержать минимум 10 цифр.</p>
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Текст сообщения *</label>
+            <textarea id="fb-message" rows="4" placeholder="Ваши предложения..." class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required></textarea>
+          </div>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg transition-colors">Отправить отзыв</button>
+        </form>
+      </div>
+
+    </div>
+
+  </main>
+
+  <footer class="bg-gray-800 text-gray-500 text-xs py-5 border-t border-gray-700 text-center">
+    <div class="container mx-auto px-4">
+      <p>ДПО «Фронтенд и бэкенд разработка».</p>
+    </div>
+  </footer>
+
+  <button id="scroll-top" class="hidden fixed bottom-6 right-6 w-12 h-12 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 focus:outline-none hover:scale-110">
+    <i class="fa-solid fa-arrow-up"></i>
+  </button>
+
+  <script>
+    const API_URL = "/api";
+    let transactions = [];
+    let forecastMonths = 6;
+    let isOffline = false;
+    let currentType = 'expense';
+    let searchQuery = '';
+    let isDarkMode = false;
+    let budgetLimit = 0;
+
+    const categories = {
+      income: ['Зарплата', 'Фриланс', 'Инвестиции', 'Подарки', 'Другое'],
+      expense: ['Продукты', 'Транспорт', 'Жилье', 'Развлечения', 'Здоровье', 'Другое']
+    };
+
+    let mobileMenu, menuToggle, scrollTopBtn, transactionsContainer, categorySelect, transactionForm, searchInput, btnExport;
+    
+    window.addEventListener('DOMContentLoaded', () => {
+      mobileMenu = document.getElementById('mobile-menu');
+      menuToggle = document.getElementById('menu-toggle');
+      scrollTopBtn = document.getElementById('scroll-top');
+      transactionsContainer = document.getElementById('transactions-container');
+      categorySelect = document.getElementById('select-category');
+      transactionForm = document.getElementById('transaction-form');
+      searchInput = document.getElementById('search-input');
+      btnExport = document.getElementById('btn-export');
+
+      initEventListeners();
+      updateCategoryOptions();
+      fetchData();
+      loadBudgetLimit();
+      handleRoute();
+    });
+
+    function initEventListeners() {
+      menuToggle.addEventListener('click', toggleMobileMenu);
+
+      document.getElementById('btn-expense').addEventListener('click', () => setOperationType('expense'));
+      document.getElementById('btn-income').addEventListener('click', () => setOperationType('income'));
+
+      transactionForm.addEventListener('submit', handleFormSubmit);
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.toLowerCase();
+        renderUI();
+      });
+
+      btnExport.addEventListener('click', exportToCSV);
+      document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+      document.getElementById('feedback-form').addEventListener('submit', handleFeedbackSubmit);
+
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 300) {
+          scrollTopBtn.classList.remove('hidden');
+        } else {
+          scrollTopBtn.classList.add('hidden');
+        }
+      });
+
+      scrollTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      window.addEventListener('hashchange', handleRoute);
+    }
+
+    function handleRoute() {
+      const hash = window.location.hash || '#dashboard';
+      let tabId = 'tab-dashboard';
+
+      if (hash === '#faq') {
+        tabId = 'tab-faq';
+      } else if (hash === '#contacts') {
+        tabId = 'tab-contacts';
+      }
+
+      switchTab(tabId);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.add('hidden');
+      });
+      const activeTab = document.getElementById(tabId);
+      if (activeTab) activeTab.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-link').forEach(link => {
+        link.className = "tab-link text-emerald-200 hover:text-white transition-colors";
+      });
+      
+      const activeNavId = tabId.replace('tab-', 'nav-');
+      const activeLink = document.getElementById(activeNavId);
+      if (activeLink) {
+        activeLink.className = "tab-link text-white font-bold underline transition-colors";
+      }
+    }
+
+    function toggleTheme() {
+      isDarkMode = !isDarkMode;
+      const body = document.getElementById('app-body');
+      const icon = document.getElementById('theme-icon');
+      
+      if (isDarkMode) {
+        body.classList.add('dark-theme');
+        icon.className = "fa-solid fa-sun text-lg text-yellow-300";
+      } else {
+        body.classList.remove('dark-theme');
+        icon.className = "fa-solid fa-moon text-lg";
+      }
+      renderUI();
+    }
+
+    // Мобильное меню
+    function toggleMobileMenu() {
+      mobileMenu.classList.toggle('hidden');
+    }
+
+    // Разворачивание аккордеона FAQ
+    function toggleFaq(id) {
+      const ans = document.getElementById(`faq-ans-${id}`);
+      const icon = document.getElementById(`faq-icon-${id}`);
+      ans.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    function setBudgetLimit() {
+      const input = document.getElementById('input-limit');
+      const limit = parseFloat(input.value);
+      if (isNaN(limit) || limit < 0) {
+        alert("Укажите корректный лимит расходов.");
+        return;
+      }
+      budgetLimit = limit;
+      localStorage.setItem('fin_budget_limit', limit);
+      renderUI();
+      input.value = '';
+    }
+
+    function loadBudgetLimit() {
+      const saved = localStorage.getItem('fin_budget_limit');
+      if (saved) budgetLimit = parseFloat(saved);
+    }
+
+    function checkBudgetAlerts(expenseSum) {
+      const budgetCard = document.getElementById('budget-card');
+      const title = document.getElementById('budget-title');
+      const sub = document.getElementById('budget-subtitle');
+
+      if (budgetLimit > 0) {
+        if (expenseSum > budgetLimit) {
+          budgetCard.className = "bg-rose-50 p-4 rounded-xl border-l-4 border-rose-500 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 animate-bounce";
+          title.className = "font-bold text-sm text-rose-700";
+          title.textContent = `Превышение лимита бюджета на ${(expenseSum - budgetLimit).toLocaleString()} ₽!`;
+          sub.textContent = `Установленный лимит в размере ${budgetLimit.toLocaleString()} ₽ превышен вашими фактическими затратами.`;
+        } else {
+          budgetCard.className = "bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4";
+          title.className = "font-bold text-sm text-emerald-600";
+          title.textContent = `Лимит бюджета в норме (${expenseSum.toLocaleString()} ₽ из ${budgetLimit.toLocaleString()} ₽)`;
+          sub.textContent = `Вы тратите разумно. Свободный остаток лимита составляет ${(budgetLimit - expenseSum).toLocaleString()} ₽.`;
+        }
+      } else {
+        budgetCard.className = "bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4";
+        title.className = "font-bold text-sm text-gray-700";
+        title.textContent = "Установка лимита расходов";
+        sub.textContent = "Контролируйте максимальную планку трат на текущий месяц";
+      }
+    }
+
+    function handleFeedbackSubmit(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('fb-name').value.trim();
+      const email = document.getElementById('fb-email').value.trim();
+      const phone = document.getElementById('fb-phone').value.trim();
+      
+      const errName = document.getElementById('err-fb-name');
+      const errEmail = document.getElementById('err-fb-email');
+      const errPhone = document.getElementById('err-fb-phone');
+
+      let hasErrors = false;
+
+      const nameParts = name.split(' ').filter(part => part.length > 0);
+      if (nameParts.length < 2) {
+        errName.classList.remove('hidden');
+        hasErrors = true;
+      } else {
+        errName.classList.add('hidden');
+      }
+
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(email)) {
+        errEmail.classList.remove('hidden');
+        hasErrors = true;
+      } else {
+        errEmail.classList.add('hidden');
+      }
+
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (phoneDigits.length < 10) {
+        errPhone.classList.remove('hidden');
+        hasErrors = true;
+      } else {
+        errPhone.classList.add('hidden');
+      }
+
+      const successBox = document.getElementById('feedback-success');
+      const errorBox = document.getElementById('feedback-error');
+
+      if (hasErrors) {
+        errorBox.classList.remove('hidden');
+        successBox.classList.add('hidden');
+      } else {
+        errorBox.classList.add('hidden');
+        successBox.classList.remove('hidden');
+        document.getElementById('feedback-form').reset();
+      }
+    }
+
+    async function clearAllData() {
+      if (!confirm("Вы действительно хотите удалить все транзакции и обнулить баланс?")) return;
+
+      if (isOffline) {
+        transactions = [];
+        saveToLocalStorage();
+        renderUI();
+        calculateLocalForecast();
+      } else {
+        try {
+          const response = await fetch(`${API_URL}/transactions`, { method: 'DELETE' });
+          if (response.ok) {
+            await fetchData();
+          } else {
+            alert("Не удалось очистить базу данных на сервере.");
+          }
+        } catch (err) {
+          alert("Соединение с сервером потеряно. Переход в автономный режим.");
+          isOffline = true;
+          loadLocalStorageData();
+        }
+      }
+    }
+
+    function setOperationType(type) {
+      currentType = type;
+      const expenseBtn = document.getElementById('btn-expense');
+      const incomeBtn = document.getElementById('btn-income');
+
+      if (type === 'expense') {
+        expenseBtn.className = "flex-1 py-2 rounded-lg font-medium border text-sm bg-rose-50 border-rose-500 text-rose-700";
+        incomeBtn.className = "flex-1 py-2 rounded-lg font-medium border text-sm bg-white text-gray-600 border-gray-200";
+      } else {
+        incomeBtn.className = "flex-1 py-2 rounded-lg font-medium border text-sm bg-emerald-50 border-emerald-500 text-emerald-700";
+        expenseBtn.className = "flex-1 py-2 rounded-lg font-medium border text-sm bg-white text-gray-600 border-gray-200";
+      }
+      updateCategoryOptions();
+    }
+
+    function updateCategoryOptions() {
+      if (!categorySelect) return;
+      categorySelect.innerHTML = '<option value="">Выберите категорию</option>';
+      categories[currentType].forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        categorySelect.appendChild(option);
+      });
+    }
+
+    async function fetchData() {
+      try {
+        const response = await fetch(`${API_URL}/transactions`);
+        if (!response.ok) throw new Error(" API Error ");
+        transactions = await response.json();
+        isOffline = false;
+        document.getElementById('offline-alert').classList.add('hidden');
+        renderUI();
+        fetchServerForecast();
+      } catch (err) {
+        console.warn("Бэкенд-сервер оффлайн, включен локальный режим.");
+        isOffline = true;
+        document.getElementById('offline-alert').classList.remove('hidden');
+        loadLocalStorageData();
+      }
+    }
+
+    function loadLocalStorageData() {
+      const local = localStorage.getItem('fin_tx_v2');
+      if (local) {
+        transactions = JSON.parse(local);
+      } else {
+        transactions = [
+          { id: "1", amount: 100000, type: 'income', category: 'Зарплата', description: 'Регулярная выплата' },
+          { id: "2", amount: 15000, type: 'expense', category: 'Продукты', description: 'Закупка продуктов' },
+          { id: "3", amount: 20000, type: 'expense', category: 'Жилье', description: 'Коммунальные платежи' }
+        ];
+        localStorage.setItem('fin_tx_v2', JSON.stringify(transactions));
+      }
+      renderUI();
+      calculateLocalForecast();
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem('fin_tx_v2', JSON.stringify(transactions));
+    }
+
+    function renderUI() {
+      let balance = 0;
+      let incomeSum = 0;
+      let expenseSum = 0;
+      const expenseByCategory = {};
+
+      transactions.forEach(t => {
+        if (t.type === 'income') {
+          balance += t.amount;
+          incomeSum += t.amount;
+        } else {
+          balance -= t.amount;
+          expenseSum += t.amount;
+          expenseByCategory[t.category] = (expenseByCategory[t.category] || 0) + t.amount;
+        }
+      });
+
+      document.getElementById('widget-balance').textContent = `${balance.toLocaleString()} ₽`;
+      document.getElementById('widget-income').textContent = `${incomeSum.toLocaleString()} ₽`;
+      document.getElementById('widget-expense').textContent = `${expenseSum.toLocaleString()} ₽`;
+
+      renderExpenseStructure(expenseByCategory, expenseSum);
+      checkBudgetAlerts(expenseSum);
+
+      const filteredTransactions = transactions.filter(t => 
+        t.description.toLowerCase().includes(searchQuery) || 
+        t.category.toLowerCase().includes(searchQuery)
+      );
+
+      transactionsContainer.innerHTML = '';
+      if (filteredTransactions.length === 0) {
+        transactionsContainer.innerHTML = '<div class="text-center py-12 text-gray-400">Совпадений не найдено.</div>';
+        return;
+      }
+
+      filteredTransactions.forEach(tx => {
+        const item = document.createElement('div');
+        item.className = "py-3 flex items-center justify-between hover:bg-gray-50 px-2 rounded-lg transition-all";
+        
+        const isIncome = tx.type === 'income';
+        const colorClass = isIncome ? 'text-emerald-600' : 'text-rose-600';
+        const bgIconClass = isIncome ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700';
+        const iconClass = isIncome ? 'fa-circle-plus' : 'fa-circle-minus';
+
+        item.innerHTML = `
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center ${bgIconClass}">
+              <i class="fa-solid ${iconClass}"></i>
+            </div>
+            <div>
+              <p class="font-semibold text-sm"></p>
+              <p class="text-xs text-gray-400"></p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-3">
+            <span class="font-bold text-sm ${colorClass}">
+              ${isIncome ? '+' : '-'}${tx.amount.toLocaleString()} ₽
+            </span>
+            <button class="w-11 h-11 text-gray-300 hover:text-rose-600 flex items-center justify-center transition-colors btn-delete-tx">
+              <i class="fa-regular fa-trash-can text-sm"></i>
+            </button>
+          </div>
+        `;
+        
+        item.querySelector('.font-semibold').textContent = tx.category;
+        item.querySelector('.text-xs').textContent = tx.description || 'Описания нет';
+        
+        item.querySelector('.btn-delete-tx').addEventListener('click', () => deleteTransaction(tx.id));
+
+        transactionsContainer.appendChild(item);
+      });
+    }
+
+    function renderExpenseStructure(byCategory, totalExpense) {
+      const container = document.getElementById('category-progress-container');
+      container.innerHTML = '';
+
+      if (totalExpense === 0) {
+        container.innerHTML = '<div class="col-span-3 text-center text-xs text-gray-400 py-2">Добавьте расходные операции для отображения долей трат.</div>';
+        return;
+      }
+
+      Object.keys(byCategory).forEach(cat => {
+        const amt = byCategory[cat];
+        const percent = Math.round((amt / totalExpense) * 100);
+
+        const card = document.createElement('div');
+        card.className = "bg-gray-50 p-3 rounded-lg border";
+        card.innerHTML = `
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="cat-title"></span>
+            <span>${percent}% (${amt.toLocaleString()} ₽)</span>
+          </div>
+          <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+            <div class="bg-rose-500 h-full transition-all duration-500" style="width: ${percent}%"></div>
+          </div>
+        `;
+        card.querySelector('.cat-title').textContent = cat;
+        container.appendChild(card);
+      });
+    }
+
+    function exportToCSV() {
+      if (transactions.length === 0) {
+        alert("Реестр пуст. Нечего экспортировать.");
+        return;
+      }
+
+      let csvContent = "\uFEFF"; 
+      csvContent += "ID,Сумма,Тип,Категория,Описание\n";
+
+      transactions.forEach(t => {
+        const row = [
+          t.id,
+          t.amount,
+          t.type === 'income' ? 'Доход' : 'Расход',
+          t.category,
+          `"${t.description.replace(/"/g, '""')}"`
+        ];
+        csvContent += row.join(",") + "\n";
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `финансовый_отчет_${new Date().toLocaleDateString()}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      
+      const amountInput = document.getElementById('input-amount');
+      const descInput = document.getElementById('input-description');
+      const errBox = document.getElementById('validation-error');
+      const errText = document.getElementById('error-text');
+
+      const amount = parseFloat(amountInput.value);
+      const category = categorySelect.value;
+      const description = descInput.value.trim() || 'Без описания';
+
+      if (isNaN(amount) || amount <= 0) {
+        errText.textContent = "Сумма операции должна быть положительным числом.";
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!category) {
+        errText.textContent = "Пожалуйста, укажите подходящую категорию.";
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+
+      const transactionDto = {
+        amount,
+        type: currentType,
+        category,
+        description
+      };
+
+      if (isOffline) {
+        const mockNewTx = {
+          id: Date.now().toString(),
+          ...transactionDto
+        };
+        transactions = [mockNewTx, ...transactions];
+        saveToLocalStorage();
+        renderUI();
+        calculateLocalForecast();
+      } else {
+        try {
+          const response = await fetch(`${API_URL}/transactions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(transactionDto)
+          });
+          if (response.ok) {
+            fetchData();
+          }
+        } catch (err) {
+          alert("Соединение с сервером прервано.");
+          isOffline = true;
+          loadLocalStorageData();
+        }
+      }
+
+      amountInput.value = '';
+      descInput.value = '';
+      categorySelect.value = '';
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm("Вы подтверждаете удаление выбранной записи?")) return;
+
+      if (isOffline) {
+        transactions = transactions.filter(t => t.id !== id);
+        saveToLocalStorage();
+        renderUI();
+        calculateLocalForecast();
+      } else {
+        try {
+          const response = await fetch(`${API_URL}/transactions/${id}`, { method: 'DELETE' });
+          if (response.ok) {
+            fetchData();
+          }
+        } catch (err) {
+          alert("Не удалось завершить операцию удаления на сервере.");
+        }
+      }
+    }
+
+    async function fetchServerForecast() {
+      try {
+        const response = await fetch(`${API_URL}/forecast/${forecastMonths}`);
+        if (response.ok) {
+          const data = await response.json();
+          renderForecastChart(data);
+        }
+      } catch (err) {
+        console.warn("Не удалось подтянуть данные предиктивного анализа.");
+      }
+    }
+
+    function calculateLocalForecast() {
+      let balance = 0;
+      let incomeSum = 0;
+      let expenseSum = 0;
+
+      transactions.forEach(t => {
+        if (t.type === 'income') {
+          balance += t.amount;
+          incomeSum += t.amount;
+        } else {
+          balance -= t.amount;
+          expenseSum += t.amount;
+        }
+      });
+
+      const netSavings = incomeSum - expenseSum;
+      const points = [];
+      let tempBal = balance;
+
+      for (let i = 1; i <= forecastMonths; i++) {
+        tempBal += netSavings;
+        points.push({ period: `Месяц ${i}`, balance: tempBal });
+      }
+
+      renderForecastChart({ currentBalance: balance, netSavings, points });
+    }
+
+    function renderForecastChart(data) {
+      const container = document.getElementById('chart-container');
+      const rateLabel = document.getElementById('savings-rate');
+      const interpretation = document.getElementById('analytics-interpretation');
+
+      rateLabel.textContent = `${data.netSavings >= 0 ? '+' : ''}${data.netSavings.toLocaleString()} ₽/мес.`;
+      
+      if (data.netSavings >= 0) {
+        interpretation.className = "p-4 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100 text-xs leading-relaxed";
+        interpretation.textContent = `Ваш бюджет положителен. За период в ${forecastMonths} мес. ваши накопления увеличатся на ${(data.netSavings * forecastMonths).toLocaleString()} ₽.`;
+      } else {
+        interpretation.className = "p-4 bg-rose-50 text-rose-800 rounded-xl border border-rose-100 text-xs leading-relaxed";
+        interpretation.textContent = `Внимание! Фиксируется дефицит бюджета. Ваши расходы преобладают над доходами.`;
+      }
+
+      container.innerHTML = '';
+      if (!data.points || data.points.length === 0) {
+        container.innerHTML = '<div class="text-center w-full text-gray-400">Нет данных для аналитики.</div>';
+        return;
+      }
+
+      const maxBal = Math.max(...data.points.map(p => p.balance), data.currentBalance, 1);
+      const minBal = Math.min(...data.points.map(p => p.balance), data.currentBalance, 0);
+
+      data.points.forEach(pt => {
+        const divisor = (maxBal - minBal) || 1;
+        const normHeight = ((pt.balance - minBal) / divisor) * 100;
+        
+        const col = document.createElement('div');
+        col.className = "h-full flex flex-col justify-end items-center flex-grow group";
+        col.innerHTML = `
+          <span class="text-[9px] font-bold text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity mb-1">
+            ${Math.round(pt.balance).toLocaleString()} ₽
+          </span>
+          <div style="height: ${Math.max(normHeight, 8)}%" class="w-8 md:w-12 bg-emerald-500 rounded-t hover:bg-emerald-600 transition-all duration-300 shadow-sm"></div>
+          <span class="text-[9px] text-gray-400 font-bold mt-2">${pt.period}</span>
+        `;
+        container.appendChild(col);
+      });
+    }
+
+    function changeForecastMonths(m) {
+      forecastMonths = m;
+      document.querySelectorAll('.month-btn').forEach(btn => {
+        btn.className = "month-btn px-3 py-1 text-xs font-semibold rounded-md transition-all text-gray-600 hover:bg-gray-100";
+      });
+      document.getElementById(`btn-m${m}`).className = "month-btn px-3 py-1 text-xs font-semibold rounded-md transition-all bg-emerald-600 text-white";
+      
+      if (isOffline) {
+        calculateLocalForecast();
+      } else {
+        fetchServerForecast();
+      }
+    }
+  </script>
+</body>
+</html>
